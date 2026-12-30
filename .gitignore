@@ -1,0 +1,21 @@
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+service_account*.json
+credentials*.json
+token*.json
+*.pem
+*.key
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Local tools and duplicates
+.claude/
+.vscode/
+.idea/
+screenshots.zip

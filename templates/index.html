@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Review Sorter</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <h1>Product Review Sorter</h1>
+    <p>Sentiment and complaint topics, decided by Jev (or a simple offline mock engine for testing).</p>
+  </header>
+
+  <main>
+    <section class="card" id="input-card">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="paste" role="tab">Paste reviews</button>
+        <button class="tab" data-tab="csv" role="tab">Upload CSV</button>
+      </div>
+
+      <form id="form">
+        <div class="pane" id="pane-paste">
+          <textarea id="text" rows="9" placeholder="Paste reviews here.&#10;One review per line, or separate reviews with a blank line if they span several lines."></textarea>
+          <div class="row">
+            <span class="hint" id="count">0 reviews</span>
+            <button type="button" class="link" id="sample-btn">Load sample reviews</button>
+            <button type="button" class="link" id="clear-btn">Clear</button>
+          </div>
+        </div>
+
+        <div class="pane hidden" id="pane-csv">
+          <label class="drop" id="drop">
+            <input type="file" id="file" accept=".csv,text/csv">
+            <span id="file-label">Choose a CSV file or drop it here<br><small>needs a "review" column</small></span>
+          </label>
+        </div>
+
+        <div class="row controls">
+          <label>Engine
+            <select id="engine">
+              <option value="auto">auto</option>
+              <option value="jev">jev</option>
+              <option value="mock">mock</option>
+            </select>
+          </label>
+          <span class="badge {{ 'ok' if jev_key else 'no' }}">Jev key {{ 'found' if jev_key else 'not found' }}</span>
+          <button type="submit" class="primary" id="go">Analyze</button>
+        </div>
+      </form>
+      <div id="error" class="alert error hidden" role="alert"></div>
+    </section>
+
+    <section id="results" class="hidden">
+      <div id="mock-warn" class="alert warn hidden">Running the MOCK engine (keyword rules). Set TYPESAFE_API_KEY in .env to use real Jev.</div>
+      <div id="err-warn" class="alert warn hidden"></div>
+
+      <div class="stats">
+        <div class="stat"><span>Total reviews</span><b id="s-total">0</b></div>
+        <div class="stat"><span>Negative</span><b id="s-neg">0</b></div>
+        <div class="stat"><span>Top complaint</span><b id="s-top">None</b></div>
+        <div class="stat"><span>Need human review</span><b id="s-low">0</b></div>
+      </div>
+
+      <div class="charts">
+        <div class="card"><h2>Sentiment</h2><div id="chart-sent" class="bars"></div></div>
+        <div class="card"><h2>What customers complain about</h2><div id="chart-comp" class="bars"></div></div>
+      </div>
+
+      <div class="card">
+        <div class="row between">
+          <h2>Browse reviews</h2>
+          <button class="link" id="download">Download results (CSV)</button>
+        </div>
+        <div class="filters">
+          <div class="chips" id="sent-filters">
+            <label class="chip"><input type="checkbox" value="positive"> positive</label>
+            <label class="chip"><input type="checkbox" value="neutral"> neutral</label>
+            <label class="chip"><input type="checkbox" value="negative" checked> negative</label>
+          </div>
+          <label>Complaint topic
+            <select id="topic">
+              <option value="all">All</option>
+              {% for a in aspects %}<option value="{{ a }}">{{ a|capitalize }}</option>{% endfor %}
+            </select>
+          </label>
+          <label class="chip"><input type="checkbox" id="only-low"> low-confidence only</label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Review</th><th>Sentiment</th><th>Conf.</th>
+                {% for a in aspects %}<th>{{ a|capitalize }}</th>{% endfor %}
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p class="hint" id="shown"></p>
+      </div>
+    </section>
+  </main>
+
+  <script>window.CONFIG = {{ {"aspects": aspects, "threshold": threshold, "low": low_confidence}|tojson }};</script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
